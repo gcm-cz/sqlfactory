@@ -33,8 +33,14 @@ def test_like_with_statements_as_arg():
 
 
 def test_like_escape():
-    assert Like.escape("a%b_c") == "a%%b__c"
-    assert Like.escape("a%%b__c") == "a%%%%b____c"
+    assert Like.escape("a%b_c") == "a\\%b\\_c"
+    assert Like.escape("plain") == "plain"
+
+
+def test_like_escape_escapes_the_escape_character_first():
+    # A backslash in the input must stay literal and must not swallow the escape added for a following wildcard.
+    assert Like.escape("a\\b") == "a\\\\b"
+    assert Like.escape("a\\%") == "a\\\\\\%"
 
 
 def test_not_like():
