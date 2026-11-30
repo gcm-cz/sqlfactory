@@ -61,11 +61,26 @@ class Like(ConditionBase):
     @staticmethod
     def escape(s: str) -> str:
         """
-        Escape string for use in LIKE statement
-        :param s: String to be escaped
-        :return: String with escaped characters - % -> %%, _ -> __, to be safely used as part of pattern in LIKE statement.
+        Escape a string so that it matches literally when used as part of a LIKE pattern.
+
+        Prefixes the LIKE wildcards ``%`` and ``_`` and the escape character itself with a backslash, the default
+        LIKE escape character of MySQL / MariaDB (unless the ``NO_BACKSLASH_ESCAPES`` SQL mode is enabled) and
+        PostgreSQL. SQLite, Oracle, and MySQL / MariaDB in the ``NO_BACKSLASH_ESCAPES`` SQL mode have no default escape
+        character: there the pattern needs an explicit ``ESCAPE '\\'`` clause, which `Like` does not render, so the
+        escaped wildcards do not match literally.
+
+        Example:
+
+        ```python
+        # `name` LIKE %s, args: %50\\% off% (matches only names containing the literal text "50% off")
+        Like("name", f"%{Like.escape('50% off')}%")
+        ```
+
+        :param s: String to be escaped.
+        :return: String with ``\\`` -> ``\\\\``, ``%`` -> ``\\%`` and ``_`` -> ``\\_``.
         """
-        return s.replace("%", "%%").replace("_", "__")
+        # The escape character goes first, otherwise the backslashes added for the wildcards would be doubled.
+        return s.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
 
     def __str__(self) -> str:
         if isinstance(self._value, Statement):
